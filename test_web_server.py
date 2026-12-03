@@ -25,9 +25,12 @@ def test_web_index_and_health() -> None:
     """Root route should serve the Cyberpunk 3D HTML interface."""
     assert health() == {"status": "ok"}
     resp = serve_index()
-    html_text = Path(resp.path).read_text(encoding="utf-8")
+    html_text = resp.body.decode("utf-8")
     assert "WALLET-SEC" in html_text
     assert 'id="cyber3d"' in html_text
+
+    from ui_template import INDEX_HTML  # noqa: E402
+    assert "WALLET-SEC" in INDEX_HTML and 'id="cyber3d"' in INDEX_HTML
 
 
 def test_overview_returns_real_dataset_metrics() -> None:

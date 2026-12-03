@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import io
 import sys
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any, Dict, List
+import joblib
 import pandas as pd
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.pipeline import Pipeline
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 SRC_DIR = PROJECT_ROOT / "src"
@@ -19,8 +23,11 @@ WEB_DIR = PROJECT_ROOT / "web"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from data_generator import generate_mobile_wallet_dataset  # noqa: E402
 from predict import predict_transactions  # noqa: E402
+from preprocessing import build_preprocessor, stratified_split  # noqa: E402
 from rules_and_decisions import get_rules_table  # noqa: E402
+from ui_template import INDEX_HTML  # noqa: E402
 
 
 DATA_PATH = PROJECT_ROOT / "dataset" / "mobile_wallet_transactions.csv"
@@ -54,8 +61,57 @@ class SingleTransactionRequest(BaseModel):
     block_threshold: float = Field(0.75, ge=0.10, le=0.99)
 
 
+_CACHED_DF: pd.DataFrame | None = None
+_CACHED_MODEL_PATH: Path | None = None
+
+
 def _load_df() -> pd.DataFrame:
-    return pd.read_csv(DATA_PATH)
+    """Load dataset from disk, or generate deterministically in serverless mode."""
+    global _CACHED_DF
+    if _CACHED_DF is None:
+        if DATA_PATH.exists():
+            _CACHED_DF = pd.read_csv(DATA_PATH)
+        else:
+            _CACHED_DF = generate_mobile_wallet_dataset(
+                n_transactions=30000, n_accounts=500, fraud_rate=0.02, seed=42
+            )
+    return _CACHED_DF
+
+
+def _get_model_path() -> Path:
+    """Return a loadable joblib model path, training to /tmp if missing/incompatible."""
+    global _CACHED_MODEL_PATH
+    if _CACHED_MODEL_PATH is not None and _CACHED_MODEL_PATH.exists():
+        return _CACHED_MODEL_PATH
+
+    if MODEL_PATH.exists():
+        try:
+            joblib.load(MODEL_PATH)
+            _CACHED_MODEL_PATH = MODEL_PATH
+            return _CACHED_MODEL_PATH
+        except Exception:
+            pass
+
+    tmp_model = Path(tempfile.gettempdir()) / "random_forest.joblib"
+    if not tmp_model.exists():
+        df = _load_df()
+        X_train, _, y_train, _ = stratified_split(df, test_size=0.20, random_state=42)
+        pipe = Pipeline([
+            ("prep", build_preprocessor()),
+            ("model", RandomForestClassifier(
+                n_estimators=200,
+                max_depth=12,
+                min_samples_leaf=5,
+                class_weight="balanced_subsample",
+                random_state=42,
+                n_jobs=-1,
+            )),
+        ])
+        pipe.fit(X_train, y_train)
+        joblib.dump(pipe, tmp_model)
+
+    _CACHED_MODEL_PATH = tmp_model
+    return _CACHED_MODEL_PATH
 
 
 def build_single_row(req: SingleTransactionRequest) -> pd.DataFrame:
@@ -88,12 +144,12 @@ def build_single_row(req: SingleTransactionRequest) -> pd.DataFrame:
 
 
 @app.get("/")
-def serve_index():
+def serve_index() -> HTMLResponse:
     """Serve the Cyberpunk 3D Hacker web interface."""
     index_path = WEB_DIR / "index.html"
-    if not index_path.exists():
-        return JSONResponse({"error": f"Missing frontend file: {index_path}"}, status_code=500)
-    return FileResponse(index_path)
+    if index_path.exists():
+        return HTMLResponse(index_path.read_text(encoding="utf-8"))
+    return HTMLResponse(INDEX_HTML)
 
 
 @app.get("/api/health")
@@ -193,7 +249,7 @@ def predict_single(req: SingleTransactionRequest) -> Dict[str, Any]:
     row_df = build_single_row(req)
     scored = predict_transactions(
         row_df,
-        model_path=MODEL_PATH,
+        model_path=_get_model_path(),
         review_threshold=req.review_threshold,
         block_threshold=req.block_threshold,
     ).iloc[0]
@@ -220,7 +276,7 @@ def predict_csv(
         batch_df = pd.read_csv(io.BytesIO(raw_bytes))
         scored = predict_transactions(
             batch_df,
-            model_path=MODEL_PATH,
+            model_path=_get_model_path(),
             review_threshold=review_threshold,
             block_threshold=block_threshold,
         )

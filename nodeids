@@ -1,0 +1,20 @@
+[
+  "tests/test_data_generator.py::test_compulsory_mobile_wallet_patterns_and_non_triviality",
+  "tests/test_data_generator.py::test_ds505_core_schema_and_balance",
+  "tests/test_data_generator.py::test_seeded_reproducibility",
+  "tests/test_data_generator.py::test_timestamp_consistency",
+  "tests/test_predict_and_rules.py::test_cost_summary_accounting",
+  "tests/test_predict_and_rules.py::test_cyber_3d_visuals_render",
+  "tests/test_predict_and_rules.py::test_dashboard_single_transaction_scoring",
+  "tests/test_predict_and_rules.py::test_decision_engine_outputs_approve_review_block",
+  "tests/test_predict_and_rules.py::test_predict_matches_training_preprocessing_parity",
+  "tests/test_predict_and_rules.py::test_predict_rejects_missing_columns",
+  "tests/test_predict_and_rules.py::test_six_business_rules_trigger_accurately",
+  "tests/test_preprocessing.py::test_chronological_split_ordering",
+  "tests/test_preprocessing.py::test_saved_joblib_models_predict",
+  "tests/test_preprocessing.py::test_stratified_split_and_no_leakage",
+  "tests/test_web_server.py::test_overview_returns_real_dataset_metrics",
+  "tests/test_web_server.py::test_predict_csv_endpoint",
+  "tests/test_web_server.py::test_predict_single_endpoint",
+  "tests/test_web_server.py::test_web_index_and_health"
+]
