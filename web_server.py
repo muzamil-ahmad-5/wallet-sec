@@ -88,15 +88,29 @@ def build_single_row(req: SingleTransactionRequest) -> pd.DataFrame:
 
 
 @app.get("/")
-def serve_index() -> FileResponse:
+def serve_index():
     """Serve the Cyberpunk 3D Hacker web interface."""
-    return FileResponse(WEB_DIR / "index.html")
+    index_path = WEB_DIR / "index.html"
+    if not index_path.exists():
+        return JSONResponse({"error": f"Missing frontend file: {index_path}"}, status_code=500)
+    return FileResponse(index_path)
 
 
 @app.get("/api/health")
 def health() -> Dict[str, str]:
     """Health check endpoint."""
     return {"status": "ok"}
+
+
+@app.get("/api/diag")
+def diagnostics() -> Dict[str, Any]:
+    """Return runtime path diagnostics for cloud deployment troubleshooting."""
+    return {
+        "python": sys.version,
+        "web_exists": (WEB_DIR / "index.html").exists(),
+        "data_exists": DATA_PATH.exists(),
+        "model_exists": MODEL_PATH.exists(),
+    }
 
 
 @app.get("/api/overview")

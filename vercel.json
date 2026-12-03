@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "web_server.py": {
+      "includeFiles": "{web/**,src/**,models/random_forest.joblib,dataset/mobile_wallet_transactions.csv}"
+    }
+  }
+}
