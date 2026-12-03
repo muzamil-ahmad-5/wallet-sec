@@ -1,0 +1,17 @@
+[project]
+name = "wallet-sec"
+version = "0.1.0"
+description = "DS-505 Mobile Wallet Fraud Detection - Cyberpunk 3D FastAPI Web Interface"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.110.0",
+    "uvicorn>=0.30.0",
+    "python-multipart>=0.0.9",
+    "numpy>=2.0.0",
+    "pandas>=2.2.0",
+    "scikit-learn>=1.8.0",
+    "joblib>=1.4.0",
+]
+
+[tool.vercel]
+entrypoint = "web_server:app"
