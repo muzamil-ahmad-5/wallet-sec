@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WALLET-SEC // CYBERPUNK 3D HACKER DEFENSE</title>
+  <style>
+    :root {
+      --bg: #02040a;
+      --panel: rgba(7, 14, 28, 0.86);
+      --cyan: #00f5d4;
+      --blue: #00bbf9;
+      --pink: #ff0055;
+      --amber: #ffbe0b;
+      --green: #39ff14;
+      --purple: #b5179e;
+      --text: #dcf7ff;
+      --muted: #6c96b8;
+      --border: rgba(0, 245, 212, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Consolas", "Courier New", monospace;
+      overflow-x: hidden;
+    }
+
+    #matrixBg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0) 0px,
+          rgba(255, 255, 255, 0) 2px,
+          rgba(0, 245, 212, 0.035) 3px
+        ),
+        radial-gradient(circle at 50% 35%, transparent 45%, rgba(0, 0, 0, 0.65) 100%);
+    }
+
+    .shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 16px 22px 46px;
+    }
+
+    /* Animated Glitch Header */
+    .hud-header {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 22px;
+      background: linear-gradient(95deg, rgba(0, 245, 212, 0.13), rgba(7, 13, 27, 0.95), rgba(255, 0, 85, 0.16));
+      border: 1px solid var(--border);
+      clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+      box-shadow: 0 0 32px rgba(0, 245, 212, 0.16);
+      margin-bottom: 10px;
+    }
+
+    .hud-header::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -35%;
+      width: 30%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(0, 245, 212, 0.16), transparent);
+      transform: skewX(-22deg);
+      animation: laserSweep 4.5s infinite linear;
+      pointer-events: none;
+    }
+
+    @keyframes laserSweep {
+      0% { left: -35%; }
+      100% { left: 130%; }
+    }
+
+    .glitch-title {
+      position: relative;
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: 2.5px;
+      color: var(--cyan);
+      text-shadow: 2px 0 var(--pink), -2px 0 var(--blue);
+      margin: 0;
+      animation: glitchFlicker 5s infinite;
+    }
+
+    @keyframes glitchFlicker {
+      0%, 92%, 100% { transform: translate(0, 0); text-shadow: 2px 0 var(--pink), -2px 0 var(--blue); }
+      93% { transform: translate(-2px, 1px); text-shadow: -3px 0 var(--pink), 3px 0 var(--green); }
+      95% { transform: translate(2px, -1px); text-shadow: 3px 0 var(--amber), -2px 0 var(--blue); }
+      97% { transform: translate(0, 0); }
+    }
+
+    .hud-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: 1.2px;
+    }
+
+    .hud-status {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.78rem;
+      flex-wrap: wrap;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 14px var(--green);
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.45; }
+    }
+
+    /* Scrolling Hex Telemetry Ticker */
+    .ticker-wrap {
+      overflow: hidden;
+      border: 1px solid rgba(0, 187, 249, 0.35);
+      background: rgba(4, 9, 20, 0.92);
+      padding: 6px 0;
+      margin-bottom: 14px;
+      white-space: nowrap;
+      font-size: 0.74rem;
+      color: var(--green);
+    }
+
+    .ticker-track {
+      display: inline-block;
+      padding-left: 100%;
+      animation: tickerScroll 26s linear infinite;
+    }
+
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .cyber-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 14px 18px;
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+      box-shadow: inset 0 0 20px rgba(0, 187, 249, 0.08);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cyber-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 22px rgba(0, 245, 212, 0.22), inset 0 0 20px rgba(0, 245, 212, 0.14);
+    }
+
+    .cyber-card.alert {
+      border-color: rgba(255, 0, 85, 0.58);
+      box-shadow: inset 0 0 20px rgba(255, 0, 85, 0.14);
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .kpi-val {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--cyan);
+      margin-top: 6px;
+      text-shadow: 0 0 14px rgba(0, 245, 212, 0.45);
+    }
+
+    .cyber-card.alert .kpi-val {
+      color: var(--pink);
+      text-shadow: 0 0 14px rgba(255, 0, 85, 0.55);
+    }
+
+    /* Hero 3D + Terminal Grid */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.68fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .stage-panel {
+      position: relative;
+      background: radial-gradient(circle at 50% 42%, #0d2147 0%, #050c1d 55%, #02050d 100%);
+      border: 1px solid var(--border);
+      height: 430px;
+      overflow: hidden;
+      clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+      box-shadow: 0 0 34px rgba(0, 187, 249, 0.16), inset 0 0 42px rgba(0, 245, 212, 0.10);
+    }
+
+    .corner-tl, .corner-br {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .corner-tl { top: 8px; left: 8px; border-top: 2px solid var(--cyan); border-left: 2px solid var(--cyan); }
+    .corner-br { bottom: 8px; right: 8px; border-bottom: 2px solid var(--pink); border-right: 2px solid var(--pink); }
+
+    #cyber3d {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #cyber3d:active { cursor: grabbing; }
+
+    .stage-overlay-top {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+      font-size: 0.74rem;
+      z-index: 4;
+    }
+
+    .stage-overlay-top .controls {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .verdict-pill {
+      padding: 5px 12px;
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      background: rgba(2, 5, 13, 0.88);
+      font-weight: bold;
+      letter-spacing: 1px;
+      box-shadow: 0 0 14px rgba(0, 245, 212, 0.25);
+    }
+
+    .stage-overlay-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--blue);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .terminal-panel {
+      background: rgba(3, 8, 16, 0.96);
+      border: 1px solid rgba(57, 255, 20, 0.42);
+      height: 430px;
+      display: flex;
+      flex-direction: column;
+      clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+      box-shadow: inset 0 0 28px rgba(57, 255, 20, 0.06);
+    }
+
+    .terminal-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(57, 255, 20, 0.28);
+      font-size: 0.76rem;
+      color: var(--green);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(57, 255, 20, 0.07);
+    }
+
+    .terminal-body {
+      flex: 1;
+      padding: 10px 14px;
+      overflow-y: auto;
+      font-size: 0.74rem;
+      line-height: 1.5;
+      color: #a7f3d0;
+    }
+
+    .terminal-foot {
+      padding: 6px 14px;
+      border-top: 1px solid rgba(57, 255, 20, 0.2);
+      font-size: 0.72rem;
+      color: var(--green);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .cursor-blink {
+      animation: blink 1s steps(2, start) infinite;
+    }
+
+    @keyframes blink {
+      to { visibility: hidden; }
+    }
+
+    .log-line {
+      margin-bottom: 5px;
+      word-break: break-word;
+      animation: logFade 0.25s ease-out;
+    }
+    @keyframes logFade {
+      from { opacity: 0; transform: translateX(-6px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .log-line.crit { color: #ff4d88; text-shadow: 0 0 8px rgba(255, 0, 85, 0.4); }
+    .log-line.warn { color: var(--amber); }
+    .log-line.ok { color: var(--cyan); }
+
+    /* Tabs & Buttons */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .btn-cyber {
+      background: rgba(8, 17, 34, 0.92);
+      border: 1px solid rgba(0, 187, 249, 0.45);
+      color: var(--text);
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .btn-cyber:hover, .btn-cyber.active {
+      border-color: var(--cyan);
+      color: #02040a;
+      background: var(--cyan);
+      font-weight: bold;
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.5);
+    }
+
+    .btn-cyber.mini { padding: 5px 10px; font-size: 0.70rem; }
+
+    .btn-preset {
+      background: rgba(255, 0, 85, 0.14);
+      border: 1px solid rgba(255, 0, 85, 0.58);
+      color: #ff7aa8;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    .btn-preset:hover { background: var(--pink); color: #fff; box-shadow: 0 0 14px rgba(255, 0, 85, 0.45); }
+
+    .btn-preset.safe {
+      background: rgba(0, 245, 212, 0.12);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    .btn-preset.safe:hover { background: var(--cyan); color: #02040a; }
+
+    .tab-section { display: none; }
+    .tab-section.active { display: block; animation: logFade 0.25s ease; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .panel-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 16px;
+      box-shadow: inset 0 0 22px rgba(0, 187, 249, 0.05);
+    }
+
+    .panel-title {
+      font-size: 0.86rem;
+      color: var(--cyan);
+      margin: 0 0 12px;
+      letter-spacing: 1.3px;
+      border-bottom: 1px solid rgba(0, 245, 212, 0.22);
+      padding-bottom: 6px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 155px 1fr 68px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 9px;
+      font-size: 0.78rem;
+    }
+
+    .bar-track {
+      height: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(0, 187, 249, 0.25);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--pink));
+      box-shadow: 0 0 10px rgba(255, 0, 85, 0.45);
+      transition: width 0.5s ease;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid rgba(0, 245, 212, 0.16); text-align: left; }
+    th { color: var(--cyan); background: rgba(0, 245, 212, 0.08); text-transform: uppercase; font-size: 0.72rem; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      background: #050b18;
+      border: 1px solid rgba(0, 187, 249, 0.35);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 245, 212, 0.32);
+    }
+
+    .check-row {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin: 10px 0 16px;
+      font-size: 0.82rem;
+    }
+    .check-row label { display: flex; align-items: center; gap: 6px; color: var(--text); cursor: pointer; }
+    .check-row input { width: auto; }
+
+    .result-box {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 18px;
+      align-items: center;
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      background: rgba(4, 10, 21, 0.94);
+    }
+
+    .verdict-banner {
+      font-size: 1.35rem;
+      font-weight: 900;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      border-left: 5px solid var(--cyan);
+      background: rgba(0, 245, 212, 0.1);
+    }
+    .verdict-banner.REVIEW { border-color: var(--amber); color: var(--amber); background: rgba(255, 190, 11, 0.12); }
+    .verdict-banner.BLOCK { border-color: var(--pink); color: var(--pink); background: rgba(255, 0, 85, 0.16); box-shadow: 0 0 18px rgba(255, 0, 85, 0.25); }
+
+    .drop-zone {
+      border: 2px dashed var(--cyan);
+      padding: 26px;
+      text-align: center;
+      background: rgba(0, 245, 212, 0.04);
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid, .hero-grid, .two-col, .form-grid, .result-box {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="matrixBg"></canvas>
+  <div class="scanlines"></div>
+
+  <div class="shell">
+    <header class="hud-header">
+      <div>
+        <h1 class="glitch-title">WALLET-SEC // CYBERPUNK 3D FRAUD DEFENSE</h1>
+        <div class="hud-sub">DS-505 NEURAL + 6-RULE INTRUSION INTERCEPT ENGINE // LIVE TELEMETRY</div>
+      </div>
+      <div class="hud-status">
+        <span class="pulse-dot"></span>
+        <span id="ppsCounter">PPS: 412</span>
+        <button class="btn-cyber mini" id="sfxBtn" onclick="toggleSfx()">SFX: OFF</button>
+        <span id="hudClock">--:--:--</span>
+      </div>
+    </header>
+
+    <div class="ticker-wrap">
+      <div class="ticker-track" id="hexTicker">
+        0x7F3A :: NEURAL_RF=ONLINE // VELOCITY_GUARD(&gt;=5/10M)=ARMED // NEW_DEVICE_TRAP=ARMED // NIGHT_DRAIN_WATCH(22:00-05:59)=ARMED // IP_PROXY_FILTER=ACTIVE // COST_MIN_THRESHOLD=0.20 // BLOCK_THRESHOLD=0.75 // ZERO_LEAKAGE_PIPELINE=VERIFIED
+      </div>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="cyber-card">
+        <div class="kpi-label">Total Wallet Packets</div>
+        <div class="kpi-val" id="kpiTotal">---</div>
+      </div>
+      <div class="cyber-card alert">
+        <div class="kpi-label">Fraudulent Attacks</div>
+        <div class="kpi-val" id="kpiFraud">---</div>
+      </div>
+      <div class="cyber-card">
+        <div class="kpi-label">Verified Legitimate</div>
+        <div class="kpi-val" id="kpiLegit">---</div>
+      </div>
+      <div class="cyber-card alert">
+        <div class="kpi-label">Threat Ratio (%)</div>
+        <div class="kpi-val" id="kpiPct">---</div>
+      </div>
+    </section>
+
+    <section class="hero-grid">
+      <div class="stage-panel">
+        <div class="corner-tl"></div>
+        <div class="corner-br"></div>
+        <div class="stage-overlay-top">
+          <span class="verdict-pill" id="globeStatus">ACTIVE 3D TELEMETRY // STANDBY</span>
+          <div class="controls">
+            <button class="btn-cyber mini active" id="modeGlobeBtn" onclick="set3DMode('globe')">3D CYBER GLOBE</button>
+            <button class="btn-cyber mini" id="modeNeuralBtn" onclick="set3DMode('neural')">3D NEURAL MATRIX</button>
+            <button class="btn-cyber mini" id="modeCloudBtn" onclick="set3DMode('cloud')">3D RISK CLOUD</button>
+          </div>
+        </div>
+        <canvas id="cyber3d"></canvas>
+        <div class="stage-overlay-bottom">
+          <span>DRAG TO ROTATE 3D AXIS :: SCROLL TO ZOOM :: LASER LOCK ACTIVE</span>
+          <span id="globeStats">WALLET NODES: 500 | ENGINE READY</span>
+        </div>
+      </div>
+
+      <div class="terminal-panel">
+        <div class="terminal-head">
+          <span>root@wallet-sec:~/intrusion-stream#</span>
+          <span>LIVE HACK FEED</span>
+        </div>
+        <div class="terminal-body" id="terminalFeed">
+          <div class="log-line ok">[BOOT] Mounting models/random_forest.joblib + 6-rule firewall...</div>
+        </div>
+        <div class="terminal-foot">
+          <span>STATUS: LISTENING ON 127.0.0.1:8000</span>
+          <span>_<span class="cursor-blink">|</span></span>
+        </div>
+      </div>
+    </section>
+
+    <nav class="tab-bar">
+      <button class="btn-cyber active" onclick="switchTab('tabTelemetry', this)">01 // TELEMETRY &amp; RULES</button>
+      <button class="btn-cyber" onclick="switchTab('tabSingle', this)">02 // PACKET INJECTOR (SINGLE SCAN)</button>
+      <button class="btn-cyber" onclick="switchTab('tabBatch', this)">03 // BATCH PAYLOAD SCANNER (CSV)</button>
+    </nav>
+
+    <!-- TAB 1: TELEMETRY -->
+    <section id="tabTelemetry" class="tab-section active">
+      <div class="two-col">
+        <div class="panel-box">
+          <h3 class="panel-title">24-HOUR ATTACK INTENSITY (FRAUD RATE %)</h3>
+          <canvas id="hourlyChart" height="190"></canvas>
+        </div>
+        <div class="panel-box">
+          <h3 class="panel-title">BREACH EXPOSURE BY CHANNEL &amp; DEVICE</h3>
+          <div id="channelBars"></div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h3 class="panel-title">ACTIVE 6-RULE CYBER DEFENSE MATRIX</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Rule ID</th>
+              <th>Condition</th>
+              <th>Action</th>
+              <th>Explanation</th>
+              <th>FP Risk</th>
+            </tr>
+          </thead>
+          <tbody id="rulesTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: SINGLE SCANNER -->
+    <section id="tabSingle" class="tab-section">
+      <div class="panel-box">
+        <h3 class="panel-title">INJECT SYNTHETIC OR LIVE WALLET PACKET</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+          <button class="btn-preset safe" type="button" onclick="applyPreset('clean')">PRESET: CLEAN P2P</button>
+          <button class="btn-preset" type="button" onclick="applyPreset('velocity')">PRESET: VELOCITY BURST (6 TXNS / 10M)</button>
+          <button class="btn-preset" type="button" onclick="applyPreset('newdevice')">PRESET: NEW DEVICE + SUSPICIOUS IP</button>
+          <button class="btn-preset" type="button" onclick="applyPreset('night')">PRESET: NIGHT-TIME WALLET DRAIN</button>
+        </div>
+
+        <form id="singleForm" onsubmit="runSingleScan(event)">
+          <div class="form-grid">
+            <div><label>Transaction Amount</label><input type="number" id="fAmount" value="18500" step="100" required /></div>
+            <div><label>Account Balance</label><input type="number" id="fBalance" value="60000" step="500" required /></div>
+            <div><label>7-Day Avg Amount</label><input type="number" id="fAvg7d" value="3200" step="100" required /></div>
+
+            <div>
+              <label>Transaction Type</label>
+              <select id="fType">
+                <option>P2P_Transfer</option><option>Merchant_Payment</option><option>Bill_Payment</option><option>Mobile_Topup</option><option>Cash_Out</option>
+              </select>
+            </div>
+            <div>
+              <label>Device Type</label>
+              <select id="fDevice"><option>Web_Wallet</option><option>Android</option><option>iOS</option></select>
+            </div>
+            <div>
+              <label>Authentication Method</label>
+              <select id="fAuth"><option>OTP</option><option>PIN</option><option>Biometric</option><option>Password</option></select>
+            </div>
+
+            <div>
+              <label>Location</label>
+              <select id="fLocation"><option>Karachi</option><option>Multan</option><option>Lahore</option><option>Islamabad</option><option>Faisalabad</option><option>Rawalpindi</option></select>
+            </div>
+            <div>
+              <label>Merchant Category</label>
+              <select id="fMerchant"><option>Peer_Transfer</option><option>Groceries</option><option>Utilities</option><option>Telecom</option><option>Electronics</option><option>Travel</option><option>Restaurants</option><option>Agent_Cash_Out</option></select>
+            </div>
+            <div><label>Transaction Hour (0-23)</label><input type="number" id="fHour" value="2" min="0" max="23" required /></div>
+
+            <div><label>Txns in Last 10 Min</label><input type="number" id="fVelocity10m" value="1" min="1" max="50" required /></div>
+            <div><label>Txns in Last 24 Hours</label><input type="number" id="fVelocity24h" value="3" min="1" max="150" required /></div>
+            <div><label>Failed Logins (24h)</label><input type="number" id="fFailed24h" value="1" min="0" max="20" required /></div>
+          </div>
+
+          <div class="check-row">
+            <label><input type="checkbox" id="fNewDevice" checked /> New Device Login Flag</label>
+            <label><input type="checkbox" id="fIpRisk" /> Suspicious IP / VPN Flag</label>
+            <label><input type="checkbox" id="fWeekend" /> Weekend Transaction</label>
+          </div>
+
+          <button type="submit" class="btn-cyber active">EXECUTE NEURAL + RULE SCAN</button>
+        </form>
+
+        <div class="result-box" id="singleResultBox" style="display:none;">
+          <div style="text-align:center;">
+            <svg width="210" height="130" viewBox="0 0 210 130">
+              <path d="M 20 110 A 85 85 0 0 1 190 110" fill="none" stroke="#132544" stroke-width="16" stroke-linecap="round"/>
+              <path id="gaugeArc" d="M 20 110 A 85 85 0 0 1 190 110" fill="none" stroke="#00f5d4" stroke-width="16" stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="267"/>
+              <text id="gaugeText" x="105" y="95" text-anchor="middle" fill="#00f5d4" font-size="26" font-weight="bold" font-family="Consolas">0.0%</text>
+              <text x="105" y="116" text-anchor="middle" fill="#6e93b3" font-size="11" font-family="Consolas">FRAUD PROBABILITY</text>
+            </svg>
+          </div>
+          <div>
+            <div id="verdictBanner" class="verdict-banner">DECISION: ---</div>
+            <div style="margin-bottom:6px;font-size:0.84rem;"><strong>TRIGGERED RULES:</strong> <span id="resRules">---</span></div>
+            <div style="font-size:0.84rem;color:#bae6fd;"><strong>EXPLANATION:</strong> <span id="resExplain">---</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CSV UPLOAD -->
+    <section id="tabBatch" class="tab-section">
+      <div class="panel-box">
+        <h3 class="panel-title">BATCH CSV PAYLOAD INTERCEPTION</h3>
+        <div class="drop-zone">
+          <p style="margin-top:0;color:#bae6fd;">Select a Mobile Wallet transactions CSV file to score with Random Forest + 6 Rules.</p>
+          <input type="file" id="csvFileInput" accept=".csv" style="max-width:360px;margin:0 auto 12px;display:block;" />
+          <button type="button" class="btn-cyber active" onclick="runCsvScan()">SCAN UPLOADED CSV</button>
+        </div>
+
+        <div id="batchSummary" style="display:none;">
+          <div class="kpi-grid" style="margin-bottom:14px;">
+            <div class="cyber-card"><div class="kpi-label">Scanned Rows</div><div class="kpi-val" id="bTotal">0</div></div>
+            <div class="cyber-card"><div class="kpi-label">Approved</div><div class="kpi-val" id="bApprove">0</div></div>
+            <div class="cyber-card alert"><div class="kpi-label">Review</div><div class="kpi-val" id="bReview" style="color:var(--amber);">0</div></div>
+            <div class="cyber-card alert"><div class="kpi-label">Blocked</div><div class="kpi-val" id="bBlock">0</div></div>
+          </div>
+          <div style="margin-bottom:12px;">
+            <button type="button" class="btn-cyber active" onclick="downloadScoredCsv()">DOWNLOAD SCORED CSV</button>
+          </div>
+          <h4 class="panel-title">FLAGGED TRANSACTIONS (REVIEW / BLOCK)</h4>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>Txn ID</th><th>Account</th><th>Amount</th><th>Prob</th><th>Decision</th><th>Rules</th><th>Explanation</th></tr>
+              </thead>
+              <tbody id="batchFlaggedBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+// 1. Live Clock & Packet Counter
+setInterval(() => {
+  document.getElementById("hudClock").textContent = new Date().toLocaleTimeString();
+  const pps = 360 + Math.floor(Math.random() * 130);
+  document.getElementById("ppsCounter").textContent = `PPS: ${pps}`;
+}, 1000);
+
+// 2. Optional WebAudio Cyber SFX (off by default)
+let sfxEnabled = false;
+let audioCtx = null;
+function toggleSfx() {
+  sfxEnabled = !sfxEnabled;
+  const btn = document.getElementById("sfxBtn");
+  btn.textContent = sfxEnabled ? "SFX: ON" : "SFX: OFF";
+  btn.classList.toggle("active", sfxEnabled);
+  if (sfxEnabled) playTone(880, 0.06, "sine");
+}
+function playTone(freq, dur, type = "sawtooth") {
+  if (!sfxEnabled) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + dur);
+}
+
+// 3. Matrix Rain Backdrop
+(function initMatrix() {
+  const c = document.getElementById("matrixBg");
+  const ctx = c.getContext("2d");
+  const chars = "01AF9C#WALLET$SEC";
+  let cols = [], w = 0, h = 0;
+  function resize() {
+    w = c.width = window.innerWidth;
+    h = c.height = window.innerHeight;
+    cols = Array(Math.floor(w / 18)).fill(1);
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  setInterval(() => {
+    ctx.fillStyle = "rgba(2, 4, 10, 0.11)";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#00f5d4";
+    ctx.font = "14px Consolas";
+    for (let i = 0; i < cols.length; i++) {
+      const ch = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(ch, i * 18, cols[i] * 18);
+      if (cols[i] * 18 > h && Math.random() > 0.975) cols[i] = 0;
+      cols[i]++;
+    }
+  }, 55);
+})();
+
+// 4. Terminal Logging + Live Stream Playback
+let feedBuffer = [];
+function pushLog(msg, level = "ok") {
+  const body = document.getElementById("terminalFeed");
+  const div = document.createElement("div");
+  div.className = "log-line " + level;
+  div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  body.appendChild(div);
+  while (body.children.length > 40) body.removeChild(body.firstChild);
+  body.scrollTop = body.scrollHeight;
+}
+
+setInterval(() => {
+  if (!feedBuffer.length) return;
+  const item = feedBuffer[Math.floor(Math.random() * feedBuffer.length)];
+  const lvl = item.velocity >= 5 ? "crit" : item.new_device ? "warn" : "ok";
+  pushLog(`TRACE ${item.id} :: ${item.account} :: ${item.type} :: AMT=${item.amount.toFixed(0)} :: ${item.location} :: V10M=${item.velocity}`, lvl);
+}, 3200);
+
+// 5. 3D Cyberpunk Engine (3 Modes: 3D Cyber Globe + Floor Grid, 3D Neural Matrix, 3D Risk Cloud)
+let mode3D = "globe";
+let cloudPoints = [];
+let activeColor = "#00f5d4";
+let activeRisk = 0.02;
+let shockwave = 0;
+
+function set3DMode(m) {
+  mode3D = m;
+  document.getElementById("modeGlobeBtn").classList.toggle("active", m === "globe");
+  document.getElementById("modeNeuralBtn").classList.toggle("active", m === "neural");
+  document.getElementById("modeCloudBtn").classList.toggle("active", m === "cloud");
+  playTone(620, 0.05, "triangle");
+  pushLog(`3D Hologram Mode -> ${m.toUpperCase()}`, "ok");
+}
+
+function trigger3DReaction(decision, prob) {
+  activeRisk = prob;
+  const pill = document.getElementById("globeStatus");
+  if (decision === "BLOCK") {
+    activeColor = "#ff0055";
+    shockwave = 1.0;
+    pill.textContent = `INTRUSION BLOCKED // P=${(prob * 100).toFixed(1)}%`;
+    pill.style.borderColor = "#ff0055";
+    pill.style.color = "#ff0055";
+    playTone(220, 0.22, "sawtooth");
+  } else if (decision === "REVIEW") {
+    activeColor = "#ffbe0b";
+    shockwave = 0.75;
+    pill.textContent = `ANOMALY FLAGGED // REVIEW P=${(prob * 100).toFixed(1)}%`;
+    pill.style.borderColor = "#ffbe0b";
+    pill.style.color = "#ffbe0b";
+    playTone(480, 0.14, "square");
+  } else {
+    activeColor = "#00f5d4";
+    shockwave = 0.4;
+    pill.textContent = `CHANNEL VERIFIED // APPROVE P=${(prob * 100).toFixed(1)}%`;
+    pill.style.borderColor = "#00f5d4";
+    pill.style.color = "#00f5d4";
+    playTone(920, 0.09, "sine");
+  }
+}
+
+(function init3D() {
+  const c = document.getElementById("cyber3d");
+  const ctx = c.getContext("2d");
+  function resize() {
+    const r = c.parentElement.getBoundingClientRect();
+    c.width = r.width * window.devicePixelRatio;
+    c.height = r.height * window.devicePixelRatio;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  // Geodesic sphere nodes
+  const N = 92;
+  const nodes = [];
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2;
+    const r = Math.sqrt(1 - y * y);
+    const th = golden * i;
+    nodes.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, hot: i % 10 === 0 });
+  }
+  const edges = [];
+  for (let i = 0; i < N; i++) {
+    for (let j = i + 1; j < N; j++) {
+      const dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y, dz = nodes[i].z - nodes[j].z;
+      if (dx * dx + dy * dy + dz * dz < 0.27) edges.push([i, j]);
+    }
+  }
+
+  // Neural Matrix 3D layers (Input -> Hidden1 -> Hidden2 -> Verdict)
+  const layerCounts = [6, 8, 6, 3];
+  const neuralNodes = [];
+  layerCounts.forEach((cnt, li) => {
+    const x = -1.1 + (li / (layerCounts.length - 1)) * 2.2;
+    for (let k = 0; k < cnt; k++) {
+      const ang = (k / cnt) * Math.PI * 2;
+      const rad = cnt === 3 ? 0.42 : 0.65;
+      neuralNodes.push({
+        layer: li,
+        x,
+        y: Math.cos(ang) * rad,
+        z: Math.sin(ang) * rad,
+        phase: li * 0.8 + k * 0.4,
+      });
+    }
+  });
+
+  // Inner counter-rotating cube
+  const cube = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(v => ({x:v[0]*0.32,y:v[1]*0.32,z:v[2]*0.32}));
+  const cubeEdges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+
+  // Orbiting packets
+  const packets = Array.from({ length: 28 }, (_, k) => ({
+    a: (k / 28) * Math.PI * 2,
+    spd: 0.016 + (k % 5) * 0.004,
+    r: 1.24 + (k % 3) * 0.14,
+    tilt: ((k % 5) - 2) * 0.35,
+    threat: k % 5 === 0
+  }));
+
+  let rotY = 0, rotX = 0.26, zoom = 1.0;
+  let dragging = false, lx = 0, ly = 0;
+  c.addEventListener("mousedown", e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+  window.addEventListener("mouseup", () => dragging = false);
+  window.addEventListener("mousemove", e => {
+    if (!dragging) return;
+    rotY += (e.clientX - lx) * 0.008;
+    rotX += (e.clientY - ly) * 0.008;
+    lx = e.clientX; ly = e.clientY;
+  });
+  c.addEventListener("wheel", e => {
+    e.preventDefault();
+    zoom = Math.max(0.65, Math.min(1.65, zoom - e.deltaY * 0.0008));
+  }, { passive: false });
+
+  function proj(x, y, z, w, h, scale, extraY = 0, extraX = 0) {
+    const ry = rotY + extraY, rx = rotX + extraX;
+    const cy = Math.cos(ry), sy = Math.sin(ry);
+    const cx = Math.cos(rx), sx = Math.sin(rx);
+    const x1 = x * cy - z * sy, z1 = z * cy + x * sy;
+    const y2 = y * cx - z1 * sx, z2 = z1 * cx + y * sx;
+    const p = 3.2 / (3.2 + z2);
+    return { px: w / 2 + x1 * scale * p, py: h / 2 + y2 * scale * p, p, z: z2 };
+  }
+
+  function drawCyberFloor(w, h, t) {
+    const horizon = h * 0.68;
+    ctx.strokeStyle = "rgba(0, 187, 249, 0.16)";
+    ctx.lineWidth = 1;
+    for (let i = -10; i <= 10; i++) {
+      ctx.beginPath();
+      ctx.moveTo(w / 2 + i * 24, horizon);
+      ctx.lineTo(w / 2 + i * 130, h);
+      ctx.stroke();
+    }
+    const shift = (t * 28) % 28;
+    for (let j = 0; j < 8; j++) {
+      const prog = Math.pow((j * 28 + shift) / (8 * 28), 1.65);
+      const y = horizon + prog * (h - horizon);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+  }
+
+  function drawGimbalRing(radius, tiltX, spinY, color, w, h, scale) {
+    ctx.beginPath();
+    for (let s = 0; s <= 64; s++) {
+      const a = (s / 64) * Math.PI * 2;
+      const pr = proj(Math.cos(a) * radius, 0, Math.sin(a) * radius, w, h, scale, spinY, tiltX);
+      if (s === 0) ctx.moveTo(pr.px, pr.py);
+      else ctx.lineTo(pr.px, pr.py);
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+
+  let t = 0;
+  function loop() {
+    t += 0.032;
+    if (!dragging) rotY += 0.006;
+    const w = c.width, h = c.height;
+    const scale = Math.min(w, h) * 0.27 * zoom;
+    ctx.clearRect(0, 0, w, h);
+
+    // Scrolling 3D cyberpunk floor grid
+    drawCyberFloor(w, h, t);
+
+    // Shockwave ring on prediction
+    if (shockwave > 0.01) {
+      const sr = scale * (0.65 + (1 - shockwave) * 1.75);
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, sr, 0, Math.PI * 2);
+      ctx.strokeStyle = activeColor;
+      ctx.globalAlpha = shockwave;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      shockwave *= 0.94;
+    }
+
+    if (mode3D === "globe") {
+      // Triple counter-rotating 3D gimbal rings
+      drawGimbalRing(1.36, 0.55, t * 0.6, "rgba(0, 245, 212, 0.32)", w, h, scale);
+      drawGimbalRing(1.48, -0.65, -t * 0.45, "rgba(255, 0, 85, 0.30)", w, h, scale);
+      drawGimbalRing(1.24, 1.15, t * 0.35, "rgba(0, 187, 249, 0.28)", w, h, scale);
+
+      const pNodes = nodes.map(n => proj(n.x, n.y, n.z, w, h, scale));
+      ctx.lineWidth = 1;
+      for (const [i, j] of edges) {
+        const a = pNodes[i], b = pNodes[j];
+        ctx.strokeStyle = activeRisk > 0.5 ? "rgba(255, 0, 85, 0.26)" : "rgba(0, 245, 212, 0.20)";
+        ctx.beginPath(); ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke();
+      }
+
+      // Laser lock onto rotating threat node
+      const targetIdx = Math.floor(t * 2.5) % N;
+      const centerPr = proj(0, 0, 0, w, h, scale);
+
+      for (let i = 0; i < N; i++) {
+        const pr = pNodes[i];
+        const isTarget = i === targetIdx && nodes[i].hot;
+        ctx.beginPath();
+        ctx.arc(pr.px, pr.py, Math.max(1.8, (isTarget ? 5.5 : 3.2) * pr.p), 0, Math.PI * 2);
+        ctx.fillStyle = nodes[i].hot ? "#ff0055" : activeColor;
+        ctx.fill();
+
+        if (nodes[i].hot && i === (Math.floor(t) * 10) % N) {
+          ctx.beginPath();
+          ctx.moveTo(centerPr.px, centerPr.py);
+          ctx.lineTo(pr.px, pr.py);
+          ctx.strokeStyle = "rgba(255, 0, 85, 0.72)";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(pr.px, pr.py, 10 * pr.p, 0, Math.PI * 2);
+          ctx.strokeStyle = "#ff0055";
+          ctx.stroke();
+        }
+      }
+
+      // Inner counter-rotating cube
+      const pCube = cube.map(v => proj(v.x, v.y, v.z, w, h, scale, -rotY * 2.4));
+      ctx.strokeStyle = "#00bbf9";
+      ctx.lineWidth = 1.9;
+      for (const [i, j] of cubeEdges) {
+        ctx.beginPath(); ctx.moveTo(pCube[i].px, pCube[i].py); ctx.lineTo(pCube[j].px, pCube[j].py); ctx.stroke();
+      }
+
+      // Orbiting packets
+      for (const pkt of packets) {
+        pkt.a += pkt.spd;
+        const x = Math.cos(pkt.a) * pkt.r, z = Math.sin(pkt.a) * pkt.r, y = Math.sin(pkt.a * 2) * pkt.tilt;
+        const pr = proj(x, y, z, w, h, scale);
+        const col = pkt.threat ? "#ff0055" : "#39ff14";
+        ctx.beginPath();
+        ctx.arc(pr.px, pr.py, 4.2 * pr.p, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 14;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    } else if (mode3D === "neural") {
+      // 3D Firing Neural Network Matrix
+      const pN = neuralNodes.map(n => ({ ...n, ...proj(n.x, n.y, n.z, w, h, scale) }));
+      for (let i = 0; i < pN.length; i++) {
+        for (let j = 0; j < pN.length; j++) {
+          if (pN[j].layer === pN[i].layer + 1) {
+            const pulse = Math.sin(t * 3 - pN[i].phase) * 0.5 + 0.5;
+            ctx.strokeStyle = pulse > 0.72 ? activeColor : "rgba(0, 187, 249, 0.16)";
+            ctx.lineWidth = pulse > 0.72 ? 1.8 : 0.8;
+            ctx.beginPath(); ctx.moveTo(pN[i].px, pN[i].py); ctx.lineTo(pN[j].px, pN[j].py); ctx.stroke();
+          }
+        }
+      }
+      for (const n of pN) {
+        const fire = Math.sin(t * 4 + n.phase) > 0.4;
+        ctx.beginPath();
+        ctx.arc(n.px, n.py, (fire ? 6.2 : 4.2) * n.p, 0, Math.PI * 2);
+        ctx.fillStyle = n.layer === 3 ? "#ff0055" : fire ? "#39ff14" : "#00f5d4";
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = fire ? 14 : 4;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    } else {
+      // Real dataset 3D risk point cloud
+      const axes = [[[-1,-1,-1],[1,-1,-1]], [[-1,-1,-1],[-1,1,-1]], [[-1,-1,-1],[-1,-1,1]]];
+      ctx.strokeStyle = "rgba(0, 187, 249, 0.50)";
+      ctx.lineWidth = 1.4;
+      for (const [p1, p2] of axes) {
+        const a = proj(p1[0], p1[1], p1[2], w, h, scale * 0.9);
+        const b = proj(p2[0], p2[1], p2[2], w, h, scale * 0.9);
+        ctx.beginPath(); ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke();
+      }
+      for (const pt of cloudPoints) {
+        const nx = Math.min(1, pt.velocity / 8) * 2 - 1;
+        const ny = 1 - Math.min(1, pt.ratio / 8) * 2;
+        const nz = Math.min(1, Math.log1p(pt.amount) / 12) * 2 - 1;
+        const pr = proj(nx, ny, nz, w, h, scale * 0.9);
+        ctx.beginPath();
+        ctx.arc(pr.px, pr.py, (pt.is_fraud ? 4.8 : 2.6) * pr.p, 0, Math.PI * 2);
+        ctx.fillStyle = pt.is_fraud ? "#ff0055" : "rgba(0, 245, 212, 0.58)";
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+// 6. Tabs & Charts
+function switchTab(id, btn) {
+  document.querySelectorAll(".tab-section").forEach(el => el.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll(".tab-bar .btn-cyber").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  playTone(740, 0.04, "triangle");
+}
+
+function drawHourlyChart(hourly) {
+  const c = document.getElementById("hourlyChart");
+  const ctx = c.getContext("2d");
+  const w = c.width = c.parentElement.clientWidth - 32;
+  const h = c.height = 200;
+  ctx.clearRect(0, 0, w, h);
+  const maxRate = Math.max(...hourly.map(d => d.fraud_rate), 5);
+  const pad = 26, stepX = (w - pad * 2) / 23;
+
+  ctx.strokeStyle = "rgba(0, 245, 212, 0.12)";
+  ctx.lineWidth = 1;
+  for (let g = 0; g <= 3; g++) {
+    const gy = pad + ((h - pad * 2) * g) / 3;
+    ctx.beginPath(); ctx.moveTo(pad, gy); ctx.lineTo(w - pad, gy); ctx.stroke();
+  }
+
+  ctx.beginPath();
+  hourly.forEach((d, idx) => {
+    const x = pad + idx * stepX;
+    const y = h - pad - (d.fraud_rate / maxRate) * (h - pad * 2);
+    if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = "#ff0055";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  hourly.forEach((d, idx) => {
+    const x = pad + idx * stepX;
+    const y = h - pad - (d.fraud_rate / maxRate) * (h - pad * 2);
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = "#00f5d4"; ctx.fill();
+    if (idx % 3 === 0) {
+      ctx.fillStyle = "#6c96b8"; ctx.font = "10px Consolas";
+      ctx.fillText(String(d.hour).padStart(2, "0"), x - 6, h - 8);
+    }
+  });
+}
+
+async function bootOverview() {
+  const res = await fetch("/api/overview");
+  const data = await res.json();
+
+  document.getElementById("kpiTotal").textContent = data.kpis.total_transactions.toLocaleString();
+  document.getElementById("kpiFraud").textContent = data.kpis.fraud_transactions.toLocaleString();
+  document.getElementById("kpiLegit").textContent = data.kpis.legitimate_transactions.toLocaleString();
+  document.getElementById("kpiPct").textContent = data.kpis.fraud_percentage.toFixed(2) + "%";
+  document.getElementById("globeStats").textContent = `WALLET NODES: 500 | LOADED: ${data.kpis.total_transactions.toLocaleString()} TXNS`;
+
+  cloudPoints = data.points_3d;
+  feedBuffer = data.threat_feed;
+  drawHourlyChart(data.hourly);
+
+  const items = [
+    ...data.by_device.map(x => ({ name: "DEV // " + x.label, rate: x.fraud_rate })),
+    ...data.by_auth.map(x => ({ name: "AUTH // " + x.label, rate: x.fraud_rate })),
+  ];
+  const maxR = Math.max(...items.map(i => i.rate), 1);
+  document.getElementById("channelBars").innerHTML = items.map(it => `
+    <div class="bar-row">
+      <span>${it.name}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${(it.rate / maxR * 100).toFixed(1)}%"></div></div>
+      <span style="color:#ff5c8a;text-align:right;">${it.rate.toFixed(2)}%</span>
+    </div>
+  `).join("");
+
+  document.getElementById("rulesTableBody").innerHTML = data.rules.map(r => `
+    <tr>
+      <td style="color:#00f5d4;">${r["Rule ID"]}</td>
+      <td>${r["Condition"]}</td>
+      <td style="color:${r["Default Action"] === "BLOCK" ? "#ff0055" : "#ffbe0b"};font-weight:bold;">${r["Default Action"]}</td>
+      <td>${r["Reason"]}</td>
+      <td>${r["False-Positive Risk"]}</td>
+    </tr>
+  `).join("");
+
+  data.threat_feed.slice(0, 6).forEach(t => {
+    pushLog(`ALERT ${t.id} :: ${t.account} :: ${t.type} :: AMT=${t.amount.toFixed(0)} :: ${t.location} :: V10M=${t.velocity}`, t.velocity >= 5 ? "crit" : "warn");
+  });
+}
+bootOverview();
+
+// 7. Presets & Single Transaction Scanner
+function applyPreset(kind) {
+  const set = (id, v) => { document.getElementById(id).value = v; };
+  const chk = (id, v) => { document.getElementById(id).checked = v; };
+  if (kind === "clean") {
+    set("fAmount", 1450); set("fBalance", 65000); set("fAvg7d", 1600);
+    set("fType", "Merchant_Payment"); set("fDevice", "Android"); set("fAuth", "Biometric");
+    set("fHour", 14); set("fVelocity10m", 1); set("fVelocity24h", 2); set("fFailed24h", 0);
+    chk("fNewDevice", false); chk("fIpRisk", false); chk("fWeekend", false);
+  } else if (kind === "velocity") {
+    set("fAmount", 9800); set("fBalance", 85000); set("fAvg7d", 3100);
+    set("fType", "P2P_Transfer"); set("fDevice", "Android"); set("fAuth", "OTP");
+    set("fHour", 19); set("fVelocity10m", 6); set("fVelocity24h", 8); set("fFailed24h", 2);
+    chk("fNewDevice", true); chk("fIpRisk", true); chk("fWeekend", false);
+  } else if (kind === "newdevice") {
+    set("fAmount", 22000); set("fBalance", 55000); set("fAvg7d", 3500);
+    set("fType", "Cash_Out"); set("fDevice", "Web_Wallet"); set("fAuth", "Password");
+    set("fHour", 16); set("fVelocity10m", 1); set("fVelocity24h", 2); set("fFailed24h", 3);
+    chk("fNewDevice", true); chk("fIpRisk", true); chk("fWeekend", false);
+  } else if (kind === "night") {
+    set("fAmount", 34000); set("fBalance", 45000); set("fAvg7d", 3200);
+    set("fType", "P2P_Transfer"); set("fDevice", "Web_Wallet"); set("fAuth", "OTP");
+    set("fHour", 2); set("fVelocity10m", 1); set("fVelocity24h", 2); set("fFailed24h", 1);
+    chk("fNewDevice", true); chk("fIpRisk", false); chk("fWeekend", true);
+  }
+  playTone(680, 0.05, "square");
+  pushLog(`INJECTED PRESET PAYLOAD -> ${kind.toUpperCase()}`, "ok");
+}
+
+async function runSingleScan(e) {
+  e.preventDefault();
+  const payload = {
+    amount: Number(document.getElementById("fAmount").value),
+    balance: Number(document.getElementById("fBalance").value),
+    avg_7d: Number(document.getElementById("fAvg7d").value),
+    txn_type: document.getElementById("fType").value,
+    device_type: document.getElementById("fDevice").value,
+    auth_method: document.getElementById("fAuth").value,
+    location: document.getElementById("fLocation").value,
+    merchant_category: document.getElementById("fMerchant").value,
+    hour: Number(document.getElementById("fHour").value),
+    txns_last_10min: Number(document.getElementById("fVelocity10m").value),
+    txns_last_24h: Number(document.getElementById("fVelocity24h").value),
+    failed_logins_24h: Number(document.getElementById("fFailed24h").value),
+    is_new_device: document.getElementById("fNewDevice").checked,
+    ip_risk_flag: document.getElementById("fIpRisk").checked,
+    is_weekend: document.getElementById("fWeekend").checked,
+  };
+
+  const res = await fetch("/api/predict-single", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const out = await res.json();
+
+  document.getElementById("singleResultBox").style.display = "grid";
+  const pct = (out.fraud_probability * 100).toFixed(2);
+  const color = out.decision === "BLOCK" ? "#ff0055" : out.decision === "REVIEW" ? "#ffbe0b" : "#00f5d4";
+
+  const arc = document.getElementById("gaugeArc");
+  arc.style.stroke = color;
+  arc.style.strokeDashoffset = (267 * (1 - out.fraud_probability)).toFixed(1);
+  const gText = document.getElementById("gaugeText");
+  gText.textContent = pct + "%";
+  gText.setAttribute("fill", color);
+
+  const banner = document.getElementById("verdictBanner");
+  banner.className = "verdict-banner " + out.decision;
+  banner.textContent = `VERDICT: ${out.decision} (P=${pct}%)`;
+
+  document.getElementById("resRules").textContent = out.triggered_rules;
+  document.getElementById("resExplain").textContent = out.explanation;
+
+  trigger3DReaction(out.decision, out.fraud_probability);
+  pushLog(`SCAN ${out.transaction_id} :: P=${out.fraud_probability.toFixed(3)} :: ${out.decision} :: ${out.triggered_rules}`, out.decision === "BLOCK" ? "crit" : out.decision === "REVIEW" ? "warn" : "ok");
+}
+
+// 8. Batch CSV Scanner
+let lastScoredCsv = "";
+async function runCsvScan() {
+  const input = document.getElementById("csvFileInput");
+  if (!input.files.length) {
+    alert("Select a CSV file first.");
+    return;
+  }
+  const fd = new FormData();
+  fd.append("file", input.files[0]);
+
+  const res = await fetch("/api/predict-csv", { method: "POST", body: fd });
+  const data = await res.json();
+  if (!res.ok) {
+    pushLog(`CSV ERROR :: ${data.detail}`, "crit");
+    alert(data.detail);
+    return;
+  }
+
+  lastScoredCsv = data.csv_output;
+  document.getElementById("batchSummary").style.display = "block";
+  document.getElementById("bTotal").textContent = data.summary.total.toLocaleString();
+  document.getElementById("bApprove").textContent = data.summary.approve.toLocaleString();
+  document.getElementById("bReview").textContent = data.summary.review.toLocaleString();
+  document.getElementById("bBlock").textContent = data.summary.block.toLocaleString();
+
+  document.getElementById("batchFlaggedBody").innerHTML = data.flagged_rows.map(r => `
+    <tr>
+      <td>${r.transaction_id}</td>
+      <td>${r.account_id}</td>
+      <td>${Number(r.transaction_amount).toFixed(2)}</td>
+      <td style="color:#ff5c8a;">${(r.fraud_probability * 100).toFixed(2)}%</td>
+      <td style="color:${r.decision === "BLOCK" ? "#ff0055" : "#ffbe0b"};font-weight:bold;">${r.decision}</td>
+      <td>${r.triggered_rules}</td>
+      <td>${r.explanation}</td>
+    </tr>
+  `).join("");
+
+  playTone(540, 0.12, "triangle");
+  pushLog(`BATCH SCAN COMPLETE :: ${data.summary.total} rows | BLOCK=${data.summary.block} | REVIEW=${data.summary.review}`, data.summary.block > 0 ? "crit" : "ok");
+}
+
+function downloadScoredCsv() {
+  if (!lastScoredCsv) return;
+  const blob = new Blob([lastScoredCsv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "cyber_scored_transactions.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
